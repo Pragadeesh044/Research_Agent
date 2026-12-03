@@ -1,8 +1,9 @@
+from langchain_core.runnables import RunnableConfig
 from state import ResearchState
 from models.ollama_models import writing_model
 from utils.logger import log
 def writer_agent(
-    state: ResearchState
+    state: ResearchState, config: RunnableConfig
 ):
 
     log(
@@ -19,7 +20,7 @@ def writer_agent(
     Write a concise answer based on the research.
     """
 
-    response = writing_model.invoke(prompt)
+    response = writing_model.invoke(prompt, config=config)
 
     return {
         "draft": response.content

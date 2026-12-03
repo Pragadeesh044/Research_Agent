@@ -1,3 +1,4 @@
+from langchain_core.runnables import RunnableConfig
 # def reviewer_agent(state):
 #     return {
 #         "is_approved": True,
@@ -26,7 +27,7 @@ def create_reviewer_node(llm):
     # temperature=0 reduces hallucinated verdicts and schema drift on 4B models
     structured_llm = llm.bind(temperature=0).with_structured_output(ReviewDecision)
 
-    def reviewer_agent(state: dict) -> dict:
+    def reviewer_agent(state: dict, config: RunnableConfig) -> dict:
         revision_count = state.get("revision_count", 0)
 
         # Prevent infinite revision loops in LangGraph
@@ -53,7 +54,7 @@ def create_reviewer_node(llm):
         ]
 
         try:
-            decision: ReviewDecision = structured_llm.invoke(messages)
+            decision: ReviewDecision = structured_llm.invoke(messages, config=config)
             is_approved = decision.verdict == "APPROVED"
             feedback = "" if is_approved else decision.feedback.strip()
         except Exception as e:

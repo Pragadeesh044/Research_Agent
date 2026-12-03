@@ -53,3 +53,10 @@ def search_web(
 
     log("Tool", f"Retrieved {len(notes)} results")
     return notes
+
+from langchain_core.tools import tool
+
+@tool
+def tavily_search(query: str, max_results: int = 5) -> list[dict[str, str]]:
+    """Search the web with Tavily for current research evidence and source URLs."""
+    return search_web(query, max_results=max(1, min(max_results, 20)))

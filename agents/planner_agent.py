@@ -1,3 +1,4 @@
+from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel
 from langchain_core.messages import (
     HumanMessage,
@@ -39,7 +40,7 @@ class PlannerOutput(BaseModel):
 
 
 def planner_agent(
-    state: ResearchState
+    state: ResearchState, config: RunnableConfig
 ):
 
     messages = [
@@ -65,7 +66,7 @@ Return only:
         .with_structured_output(
             PlannerOutput
         )
-        .invoke(messages)
+        .invoke(messages, config=config)
     )
 
     return {
