@@ -9,7 +9,30 @@ from models.ollama_models import reasoning_model
 from prompts.planner_prompt import (
     PLANNER_PROMPT
 )
+from utils.logger import log
 
+
+def planner_agent(state):
+
+    log(
+        "Planner",
+        f"Query: {state['query']}"
+        )
+    log(
+        "Planner",
+        "Started planning"
+    )
+
+    response = reasoning_model.invoke(...)
+
+    log(
+        "Planner",
+        "Plan generated"
+    )
+
+    return {
+        "plan": response.content
+    }
 class PlannerOutput(BaseModel):
     plan: str
     is_simple: bool
@@ -49,3 +72,4 @@ Return only:
         "plan": output.plan,
         "is_simple": output.is_simple
     }
+
