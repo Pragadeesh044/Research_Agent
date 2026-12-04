@@ -38,6 +38,7 @@ builder.add_node("writer", traced("writer", writer_agent))
 builder.add_node("reviewer", traced("reviewer", reviewer_node))
 builder.add_node("polisher", traced("polisher", polisher_agent))
 
+
 builder.add_edge(START, "planner")
 builder.add_edge("planner", "researcher")
 builder.add_node("approval", traced("approval", approval_node))
@@ -46,6 +47,7 @@ builder.add_conditional_edges("researcher", route_research, {"approval": "approv
 builder.add_edge("approval", "execute_tools")
 builder.add_edge("execute_tools", "researcher")
 builder.add_edge("writer", "reviewer")
+
 
 builder.add_conditional_edges(
     "reviewer",
@@ -59,3 +61,4 @@ builder.add_conditional_edges(
 builder.add_edge("polisher", END)
 
 graph = builder.compile(checkpointer=MemorySaver())
+
