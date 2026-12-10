@@ -3,6 +3,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 from tavily import TavilyClient
+from urllib.parse import urlparse
 
 from utils.logger import log
 
@@ -34,22 +35,33 @@ def search_web(
         response: dict[str, Any] = client.search(
             query=query,
             max_results=max_results,
+            search_depth="advanced",
+            timeout=20,
         )
     except Exception as exc:
-        log("Tool", f"Search failed for '{query}': {exc}")
-        return []
+        reason = str(exc) if isinstance(exc, ValueError) and 'TAVILY_API_KEY' in str(exc) else type(exc).__name__
+        raise RuntimeError(f'Web search failed: {reason}') from None
 
     raw_results = response.get("results") or []
     notes: list[dict[str, str]] = []
 
     for item in raw_results:
+        url = item.get("url", "")
+        if urlparse(url).scheme not in ("http", "https"):
+            continue
         notes.append(
             {
                 "title": item.get("title", ""),
-                "url": item.get("url", ""),
+                "url": url,
                 "snippet": item.get("content", ""),
             }
         )
+
+    if 'gemma' in query.casefold():
+        notes.sort(key=lambda note: not any(
+            host in urlparse(note['url']).hostname.lower()
+            for host in ('google.com', 'google.dev', 'deepmind.google', 'github.com')
+        ) if urlparse(note['url']).hostname else True)
 
     log("Tool", f"Retrieved {len(notes)} results")
     return notes
@@ -59,4 +71,4 @@ from langchain_core.tools import tool
 @tool
 def tavily_search(query: str, max_results: int = 5) -> list[dict[str, str]]:
     """Search the web with Tavily for current research evidence and source URLs."""
-    return search_web(query, max_results=max(1, min(max_results, 20)))
+    return search_web(query, max_results=max(1, min(max_results, 5)))

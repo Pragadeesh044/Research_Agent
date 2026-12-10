@@ -99,6 +99,12 @@ If NEEDS_REVISION, provide one to three concise,
 actionable bullet points describing the required fixes.
 
 Keep feedback under 60 words.
+needs_more_evidence:
+True only for a specific material evidence gap. In feedback, name
+the missing fact, version, or time period to research. Use false
+when the writer can fix the draft using the supplied records.
+An explicitly limited partial answer can pass if it accurately covers
+the supported parts and clearly identifies what the sources cannot establish.
 Do not include additional fields or commentary.
 """
 
@@ -109,6 +115,9 @@ Original User Query:
 
 Available Research Evidence:
 {research_notes}
+
+Actual Retrieved Source Records:
+{source_records}
 
 Draft to Evaluate:
 {draft}

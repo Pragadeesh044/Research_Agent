@@ -123,3 +123,6 @@ models/*.safetensors
 *.db
 *.sqlite
 *.sqlite3
+
+*.md
+*.txt

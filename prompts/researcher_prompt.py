@@ -29,8 +29,8 @@ AVAILABLE TOOLS:
    - Important claims require external verification.
    - Official documentation or reliable sources are needed.
 
-2. search_local_notes
-   Searches the local research ledger using keywords.
+2. search_research_reports
+   Searches explicitly saved research reports in SQLite.
 
    Arguments:
    - query: A focused keyword or search phrase.
@@ -43,21 +43,9 @@ AVAILABLE TOOLS:
    - Previously collected findings may reduce unnecessary
      web searches.
 
-3. save_research_note
-   Saves a structured finding to the local research ledger.
-
-   Arguments:
-   - topic: The subject of the research.
-   - finding: A concise and meaningful research finding.
-   - source_urls: Actual source URLs supporting the finding.
-
-   Use only when:
-   - The user explicitly requests saving or remembering
-     research findings.
-   - The finding is relevant and sufficiently supported.
-
-   Never invent source URLs. Use an empty list only when
-   saving explicitly requested unsourced information.
+3. get_research_report
+   Use a report ID returned by search_research_reports to retrieve the saved report.
+   Saved reports may be outdated.
 
 RESEARCH WORKFLOW:
 
@@ -86,7 +74,8 @@ TOOL SELECTION RULES:
   confirms successful execution.
 
 HUMAN-IN-THE-LOOP RULES:
-- Every tool call is subject to human approval.
+- Web access requires human approval when first requested for this query.
+- Database and read-only MCP reads run without an approval prompt.
 - Never attempt to bypass the approval mechanism.
 - If a tool call is approved, use its actual returned result.
 - If arguments are edited, respect the human's modifications.
