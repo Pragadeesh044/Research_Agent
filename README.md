@@ -2,6 +2,16 @@
 
 This project is a research chatbot built to explore how agents collaborate with LangGraph. It uses a local Ollama model to plan and write answers, works with uploaded documents and saved research, and asks for permission before the first live web search in a turn. Streamlit shows workflow activity, review decisions, and measured model context usage.
 
+## Screenshots
+
+### Research chat
+
+![Streamlit research chat showing a completed sample answer](docs/screenshots/research-chat.png)
+
+### FastAPI documentation
+
+![Swagger UI showing the Research Agents API endpoints](docs/screenshots/fastapi.png)
+
 ## Tech stack
 
 | Technology | Role |
