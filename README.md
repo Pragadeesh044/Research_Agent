@@ -1,16 +1,6 @@
-# Local research assistant
+# Research Agent
 
 This project is a research chatbot built to explore how agents collaborate with LangGraph. It uses a local Ollama model to plan and write answers, works with uploaded documents and saved research, and asks for permission before the first live web search in a turn. Streamlit shows workflow activity, review decisions, and measured model context usage.
-
-## Screenshots
-
-### Research chat
-
-![Streamlit research chat showing a completed sample answer](docs/screenshots/research-chat.png)
-
-### FastAPI documentation
-
-![Swagger UI showing the Research Agents API endpoints](docs/screenshots/fastapi.png)
 
 ## Tech stack
 
@@ -23,66 +13,84 @@ This project is a research chatbot built to explore how agents collaborate with 
 | Pydantic | Defines structured model outputs and validates tool arguments. |
 | Tavily | Retrieves web search results and excerpts for approved research. |
 | Streamlit | Provides chat, document upload, approval controls, and workflow activity. |
-<<<<<<< HEAD
-=======
 | FastAPI and HTTPX | FastAPI validates and executes requests. Streamlit uses HTTPX to call it. |
->>>>>>> master
 | SQLite and FTS5 | Store conversations, graph checkpoints, uploaded documents, and searchable reports. |
 | Model Context Protocol (MCP) | Exposes saved-report operations through a local Python server over standard input and output. |
 
 ## Run the app
 
-<<<<<<< HEAD
-Start Ollama and make sure the model you select is installed. From the project directory, run:
-=======
-Start Ollama and make sure the model you select is installed. From the project directory, start FastAPI in the first terminal:
->>>>>>> master
+The application uses a separate FastAPI backend and Streamlit frontend. Install Python and Ollama first. Use a Python version compatible with the pinned dependencies in `requirements.txt`.
+
+### 1. Set up the project (Windows PowerShell)
 
 ```powershell
+git clone https://github.com/Pragadeesh044/Research_Agent.git
+cd Research_Agent
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-$env:OLLAMA_MODEL = 'qwen3.5:4b'
-# Set TAVILY_API_KEY in your environment if you want to use live search.
-<<<<<<< HEAD
-python -m streamlit run streamlit_app.py
+ollama pull qwen3.5:4b
 ```
 
-=======
+Make sure Ollama is running. If the Ollama service is not already started, run `ollama serve` in a separate terminal.
+
+### 2. Start the backend
+
+From the project directory with the virtual environment active:
+
+```powershell
+$env:OLLAMA_MODEL = 'qwen3.5:4b'
+# Optional: set $env:TAVILY_API_KEY to your own key for live web research.
 python -m uvicorn api:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-In a second terminal with the virtual environment active, start Streamlit:
+### 3. Start the frontend
+
+Open a second PowerShell terminal in the project directory:
 
 ```powershell
+.\venv\Scripts\Activate.ps1
+$env:RESEARCH_API_URL = 'http://127.0.0.1:8000'
 python -m streamlit run streamlit_app.py
 ```
 
-Streamlit sends chat, document, approval, and report requests over HTTP. Set `RESEARCH_API_URL` in the Streamlit process if FastAPI uses a different address. It defaults to `http://127.0.0.1:8000`. Set `RESEARCH_API_TIMEOUT` to change the 900-second request timeout.
+Open the local URL printed by Streamlit (normally http://localhost:8501). The explicit `RESEARCH_API_URL` is important: the current HTTP client defaults to `http://127.0.0.8:8080`, which does not match the backend command above. Streamlit sends chat, document, approval, and report requests over HTTP. `RESEARCH_API_TIMEOUT` defaults to 900 seconds.
 
->>>>>>> master
+### 4. Use the app
+
 - Choose **New Chat** or reopen a chat from the sidebar. A chat link identifies its workspace, including its transcript, attachments, and pending approval.
 - Use **Upload Document** beside the composer to stage up to five UTF-8 Markdown or text files, each up to 10 MB. Sending the next prompt commits additions and removals for that chat.
 - Use the **Workflow Guide** in the sidebar to review the project concepts. The context panel reports Ollama's measured input and output tokens for the latest and largest measured calls in the turn.
 - Use **Reset context** to clear attachments and exclude earlier turns from future prompts. The visible transcript and saved reports remain available.
 - Use **Save last approved research** to add a report to the archive. Enter `/report <id>` to open a saved report by ID. Automatic report recall is scoped to the current chat.
 
-`OLLAMA_REQUEST_TIMEOUT` controls the per-request timeout. The model wrapper supports a secondary writing model, but the current wiring creates the writer with `use_secondary=False`.
+### Configuration
 
-<<<<<<< HEAD
-The terminal entry point defines `/save`, `/report <id>`, `/history`, `/new`, and `/exit`, plus `--document` and `--trace-handoffs`. Its current startup block calls `migrate_legacy()` while the import and implementation are commented out, so use the Streamlit entry point to run the application as it stands.
-=======
+| Environment variable | Default | Purpose |
+| --- | --- | --- |
+| `OLLAMA_MODEL` | `qwen3.5:4b` | Installed local model used by the agents. Set in the backend process. |
+| `OLLAMA_REQUEST_TIMEOUT` | `120` seconds | Timeout per Ollama request. |
+| `TAVILY_API_KEY` | Unset | Needed only for live web searches; keep it private. |
+| `RESEARCH_API_URL` | `http://127.0.0.8:8080` | API base URL in the Streamlit process. Override as shown above. |
+| `RESEARCH_API_TIMEOUT` | `900` seconds | Frontend HTTP request timeout. |
+
+The model wrapper supports a secondary model, but the current agent configuration does not enable it. Ollama inference and workspace storage are local; approved Tavily searches send search queries to an external service.
+
+### Terminal mode (alternative)
+
+Stop the API and Streamlit before running the terminal workflow against the same SQLite database:
+
+```powershell
+python main.py --trace-handoffs
+```
+
 The terminal entry point defines `/save`, `/report <id>`, `/history`, `/new`, and `/exit`, plus `--document` and `--trace-handoffs`.
 
 ## FastAPI
 
-Start Ollama, activate the project virtual environment, install `requirements.txt`, and run one API worker on loopback:
+With the backend running as described above, open [Swagger UI](http://127.0.0.1:8000/docs) for the request and response schemas. The FastAPI worker owns graph execution and SQLite access for Streamlit and other HTTP clients. Use one workflow process per SQLite database. This API is intended for local use and has no authentication.
 
-```powershell
-python -m uvicorn api:app --host 127.0.0.1 --port 8000 --workers 1
-```
-
-Open [Swagger UI](http://127.0.0.1:8000/docs) for the request and response schemas. The FastAPI worker owns graph execution and SQLite access for Streamlit and other HTTP clients. Use one workflow process per SQLite database. This API is intended for local use and has no authentication.
-
-The following PowerShell example creates a chat, asks a question, approves research if requested, and saves the completed answer if it passed review. Make the approval request within the deadline returned by the API.
+The following PowerShell example creates a chat, asks a question, and approves research if requested. Run the approval request within the deadline returned by the API. This example opts into live search; omit the approval or send `reject` if you do not want external search.
 
 ```powershell
 $api = 'http://127.0.0.1:8000/v1/chats'
@@ -96,8 +104,9 @@ while ($turn.status -eq 'approval_required') {
         -Body '{"action":"approve"}'
 }
 $turn.answer
-$saved = Invoke-RestMethod -Method Post -Uri "$uri/reports"
-Invoke-RestMethod -Uri "$uri/reports/$($saved.report_id)"
+# Optional: save only an approved research answer (the API returns 409 otherwise).
+# $saved = Invoke-RestMethod -Method Post -Uri "$uri/reports"
+# Invoke-RestMethod -Uri "$uri/reports/$($saved.report_id)"
 ```
 
 - `GET /v1/chats/{chat_id}` retrieves the transcript, attachment names, and pending approval. After a restart, use this endpoint to recover the interrupt ID and resume. Approvals past their deadline continue via the offline path.
@@ -105,10 +114,19 @@ Invoke-RestMethod -Uri "$uri/reports/$($saved.report_id)"
 - Use `reject` to decline a search or `edit` with replacement `args` to change a proposed search. An unknown chat returns HTTP 404. An overlapping operation or stale approval returns HTTP 409.
 - Streamlit shows a working indicator while an HTTP request is in progress. Activity summaries arrive when the API finishes the turn or pauses for approval.
 
-Run `python -m unittest -v test_workflow_api` for the HTTP and Streamlit regression checks using temporary SQLite storage.
+For a basic local API smoke check, run `Invoke-RestMethod http://127.0.0.1:8000/v1/models` and `Invoke-RestMethod http://127.0.0.1:8000/v1/chats` with the backend running. Use the Swagger UI to exercise chat creation and approval handling.
 
+## Evaluation with Ragas
 
->>>>>>> master
+The [Evaluation guide](Evaluation/README.md) describes a separate replay and capture pipeline for comparing initial drafts with final reviewed answers. It provides synthetic cases, workflow traces, and per-case scores for faithfulness, context precision, and context recall. Live capture rejects web approval by default; use `--approve-web` only when you want live search.
+
+Validate the included dataset from the repository root without calling a model:
+
+```powershell
+python Evaluation/run.py --validate-only
+```
+
+For the full scoring workflow, follow the guide to install the separate evaluation environment. Ragas scores are evidence-quality indicators, not proof that every answer or approval path is correct.
 
 ## How it works
 
@@ -162,14 +180,6 @@ A web approval has a **30-second deadline**. The graph checkpoints the pending d
 
 ```mermaid
 flowchart LR
-<<<<<<< HEAD
-    UI["Streamlit chat"] --> G["Compiled LangGraph workflow"]
-    G --> C["SqliteSaver"]
-    C --> CT["checkpoints and writes"]
-    UI --> CW["Chat workspace tables"]
-    G --> MCP["MCP report search and retrieval"]
-    UI -->|"Explicit save or report lookup"| MCP
-=======
     UI["Streamlit chat"] -->|"HTTP requests"| API["FastAPI"]
     API --> G["Compiled LangGraph workflow"]
     G --> C["SqliteSaver"]
@@ -177,7 +187,6 @@ flowchart LR
     API --> CW["Chat workspace tables"]
     G --> MCP["MCP report search and retrieval"]
     API -->|"Explicit save or report lookup"| MCP
->>>>>>> master
     MCP --> R["reports"]
     R -->|"Insert and delete triggers"| F["reports_fts"]
     F -->|"Ranked matches"| MCP
@@ -219,15 +228,9 @@ SQLite may display `research.sqlite3-wal` and `research.sqlite3-shm` beside the 
 | [agents/](agents/) | Planning, delegation, parallel research, tool execution, writing, review, and formatting. |
 | [tools/](tools/) | Document retrieval, evidence selection, Tavily, SQLite, and the MCP server and client. |
 | [models/](models/), [prompts/](prompts/), [schemas/](schemas/) | Model configuration, instructions, and structured outputs. |
-<<<<<<< HEAD
-| [streamlit_app.py](streamlit_app.py), [main.py](main.py) | Frontend entry points and shared turn functions. |
-| [utils/workflow_runtime.py](utils/workflow_runtime.py) | Approval deadlines, handoff previews, and stream logging. |
-=======
 | [web_api/](web_api/) | FastAPI routes, error handling, and HTTP request and response schemas. |
 | [frontend/](frontend/) | Streamlit chat, the HTTP client, and the in-app guide. |
 | [services/](services/) | Chat execution, approval resumption, turn state, context reset, and report saving. |
 | [api.py](api.py), [streamlit_app.py](streamlit_app.py), [main.py](main.py) | API, Streamlit, and terminal launchers. |
 | [utils/workflow_runtime.py](utils/workflow_runtime.py) | Approval deadlines, handoff previews, and stream logging. |
-
-
->>>>>>> master
+| [Evaluation/](Evaluation/) | Ragas datasets, capture, scoring, and orchestration. |
